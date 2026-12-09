@@ -41,6 +41,9 @@ verdict is write-once with a timestamp and required reason.
   metadata), with surfacing status and reason in metadata. Raises if CCC is not importable. Origin, promotion,
   and erasure rules live in CCC only (removed from this package in 3.0.0; the
   former `provenance.py` is preserved in the Graveyard repository).
+- `cns_connector.py`: the optional CNS binding (`cns` extra). `output_content`, `output_digest`, `subject_for`
+  and `binds` tie a CNS `GateResult` to one surfaced candidate. Binding only: it judges nothing, and nothing else in
+  the package imports CNS. Without CNS installed the functions that need it raise `CnsNotInstalled`.
 - `findings.py`: Red `Finding` and `FindingLedger`. The reviewer supplies
   severity (LOW, MEDIUM, HIGH, CRITICAL). Same-scope/same-tier findings form
   anomaly/pattern/mandate clusters at 1/2/3. A mandate requires examination.
