@@ -20,6 +20,8 @@ insight is novel. It only refuses records that break the framework's own rules.
 
 ## Role Within ≡TACK
 
+≡TACK is the owner's whole library of repositories; STACK is the same family under another spelling (as declared in the CCC and experimental READMEs, not checked beyond that).
+
 - **What it is.** An advisory review harness: it holds a reviewer (a person or a model) to the rules of the Red, Gray, Green and 42 stages. It does no thinking of its own.
 - **Authority matrix.** Evaluation of the review's form only (stage order, labels, severity, novelty gate). It carries no authority over content. It enforces the framework's rules on its own records, and only for a caller that goes through the pass methods (see "What the enforcement does not cover"). It does not define policy beyond the framework's own rules, authorize, authenticate, or store durable evidence; a pass or a session exports to JSON and does not load back. Integrity manifests (`triad42.integrity`) attest content identity only.
 - **Does not own.** Whether a finding is serious or an insight is real, the record of what a human adopted (CCC), or admission (CNS via link).
@@ -28,7 +30,7 @@ insight is novel. It only refuses records that break the framework's own rules.
 - **Fail behavior.** Closed on rule breaks made through the pass methods: out-of-order stages, label changes and re-declared verdicts are refused. It cannot judge the quality of the reviewer's thinking, so a wrong but well-formed review passes.
 - **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. One case is still open: a derived finding can be added by hand during Red (see "What the enforcement does not cover"). Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
 
-EXECUTED 2026-11-17 at `e908e32`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 70 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 97 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 144 passed, 0 skipped, at the pins then (CCC `d133b81`, CNS v4.0.0) and again at CCC main `2379de8` with CNS v4.1.0. Both example scripts exit 0. The 144 recorded here on 2026-11-15 is the last figure; it includes the handoff and attestation tests, which run against the real CCC package. Not run: GitHub CI, Python 3.11 and 3.12.
+EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins in `pyproject.toml` (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
 
 ## What it enforces
 
@@ -152,6 +154,8 @@ Still open (EXECUTED 2026-11-17, not re-run here):
   CRITICAL, during Red. Severity is the reviewer's to assign in any case; what
   is not held is the record that a derived finding came from an examination.
 
+Bypass routes, in one place: (1) the open case above, a hand-built derived finding added during Red; (2) importing the private marker in `deepthought.py` to forge a 42 record; (3) any code that holds the pass object and goes around its methods.
+
 `DECISIONS_PENDING.md` names the shape behind the three defects fixed in 2.1.0:
 a guard on the method while the object stays open. The open case is the same
 shape.
@@ -180,6 +184,18 @@ the accepted and the rejected case.
 
 No dependencies outside the standard library. Python 3.11 or newer. CCC is an
 optional install, needed only to hand output off (below).
+
+Install and extras, from a checkout:
+
+```bash
+pip install -e ".[dev]"            # pytest only
+pip install -e ".[ccc]"            # adds CCC (pinned by commit), for ccc_handoff
+pip install -e ".[ccc,cns]"        # adds CNS (pinned v4.4.0), for cns_connector
+```
+
+CI (`.github/workflows/tests.yml`) runs on Python 3.11, 3.12 and 3.13, in two jobs: the first installs the `ccc` extra and makes the CCC handoff tests mandatory (`TRIAD42_REQUIRE_CCC=1`) and runs both examples, the second adds the `cns` extra and makes the CNS tests mandatory.
+
+The public API is what `triad42/__init__.py` exports: the stage engines and `ReviewPass` and `Session`, the finding, grounding and 42 gate records and their ledgers, the `Label` and `LabeledItem` types, the error classes (all based on `Triad42Error`), the retrieval store, and the integrity, telemetry and observation helpers. `ccc_handoff` and `cns_connector` are imported as modules and are not re-exported. For a module by module account of what is implemented, see [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md).
 
 ## Origin, promotion, and erasure belong to CCC
 
@@ -276,8 +292,8 @@ is done. Verdicts can be declared once. Every record carries the time it was
 created, and a verdict carries the time it was declared.
 
 None of this was true in 2.0.0. All of it came out of an adversarial pass that
-found six ways to get around the rules, which are now regression tests. Four
-more of the same kind are open; see "What the enforcement does not cover".
+found six ways to get around the rules, which are now regression tests. One
+more of the same kind is open; see "What the enforcement does not cover".
 
 ## What is still open
 
