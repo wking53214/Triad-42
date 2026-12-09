@@ -276,8 +276,8 @@ is done. Verdicts can be declared once. Every record carries the time it was
 created, and a verdict carries the time it was declared.
 
 None of this was true in 2.0.0. All of it came out of an adversarial pass that
-found six ways to get around the rules, which are now regression tests. Four
-more of the same kind are open; see "What the enforcement does not cover".
+found six ways to get around the rules, which are now regression tests. One
+more of the same kind is open; see "What the enforcement does not cover".
 
 ## What is still open
 
