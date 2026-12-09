@@ -6,7 +6,7 @@ behavior, not the aspirations in the README.
 ## Repository surface
 
 The project is a dependency-free Python 3.11 package (`pyproject.toml`) with
-11 modules under `triad42/`, pytest tests in `tests/`, two runnable examples,
+15 Python files under `triad42/` (14 modules and `__init__.py`), pytest tests in `tests/`, two runnable examples,
 a README, and `DECISIONS_PENDING.md`. CCC is an optional install used only by
 `ccc_handoff.py`. There is no database adapter, persistence loader, cryptographic module, external model
 client, or implemented reasoning engine.
