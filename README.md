@@ -149,7 +149,7 @@ Each now has a test in `tests/test_triad42.py`:
   independent phase is open, and `to_dict()` withholds Red's findings then.
   `red_findings_for_gray()` ends that phase.
 
-Still open (EXECUTED 2026-11-17, not re-run here):
+Still open (the first EXECUTED 2026-11-17 and not re-run here; the second dated in its bullet):
 
 - **Escalation is one step only through an examination.** `rp.red.add(...)`
   accepts a hand-built finding marked as derived from three LOW findings at
@@ -250,6 +250,11 @@ not configurable, except where the bullet on `attestation_key` says otherwise:
   `attestation_key` (the caller's bytes; there is no default) every record is
   stamped with CCC's HMAC-SHA256 attestation, and a record for this session
   without a valid stamp makes `hand_off` raise `ValueError` and record nothing.
+  The stamp is checked only on records whose text is still held: an erased
+  record has no text to check, so it still counts as delivered and its
+  candidate is skipped, whoever wrote it (EXECUTED 2026-12-10 at `a9f2543`: a
+  record another actor wrote under those fields, then erased by a human, made
+  `hand_off` with a key record nothing and raise nothing).
 - **No silent skip.** If CCC is not installed and you ask for a handoff, it
   raises. A handoff that quietly did nothing would look like one that worked.
 
