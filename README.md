@@ -26,9 +26,9 @@ insight is novel. It only refuses records that break the framework's own rules.
 - **Authority matrix.** Evaluation of the review's form only (stage order, labels, severity, novelty gate). It carries no authority over content. It enforces the framework's rules on its own records, and only for a caller that goes through the pass methods (see "What the enforcement does not cover"). It does not define policy beyond the framework's own rules, authorize, authenticate, or store durable evidence; a pass or a session exports to JSON and does not load back. Integrity manifests (`triad42.integrity`) attest content identity only.
 - **Does not own.** Whether a finding is serious or an insight is real, the record of what a human adopted (CCC), or admission (CNS via link).
 - **Depends on.** The standard library. CCC is an optional install for handing output off.
-- **Depended on by.** `link` imports it (stated in link's README; not re-checked here).
+- **Depended on by.** Link imports `triad42.ccc_handoff` and `triad42.retrieval` (`link/admission.py`, `link/revocation.py`, `link/door.py`, `link/recurrence.py`, `link/calibration.py` at Link `a48734a`). Link's `pyproject.toml` pins Triad-42 at `e908e32`, 12 commits before `a9f2543`, so Link exercises that commit, not this head.
 - **Fail behavior.** Closed on rule breaks made through the pass methods: out-of-order stages, label changes and re-declared verdicts are refused. It cannot judge the quality of the reviewer's thinking, so a wrong but well-formed review passes.
-- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. One case is still open: a derived finding can be added by hand during Red (see "What the enforcement does not cover"). Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
+- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. Two cases are still open: a derived finding can be added by hand during Red, and a finding added during Red with an id already on the record replaces the earlier one (see "What the enforcement does not cover"). Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
 
 EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins in `pyproject.toml` (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
 
@@ -133,13 +133,15 @@ written reason.
 The rules above are checked when a reviewer goes through the pass methods.
 They are not a boundary against code that holds the pass object.
 
-Four cases were run on 2026-11-17 at `e908e32` (EXECUTED) and closed afterwards.
+Four cases were run on 2026-11-17 at `e908e32` (EXECUTED) and closed afterwards
+(the first bullet below holds two of them).
 Each now has a test in `tests/test_triad42.py`:
 
 - **A sealed finding could be edited, and the verdict assigned directly.**
   Findings and 42 gate records are now frozen, and `verdict` and
   `verdict_reason` are read-only. To change a finding, add a new one: the old
-  one stays on the record.
+  one stays on the record, as long as the new one has its own id (see the
+  second open case below).
 - **The 42 gate could be skipped.** `record_42` now accepts only a record that
   `run_gate()` or `no_candidate()` produced, and only once. A caller who
   imports the private marker in `deepthought.py` can still forge one.
@@ -153,11 +155,16 @@ Still open (EXECUTED 2026-11-17, not re-run here):
   accepts a hand-built finding marked as derived from three LOW findings at
   CRITICAL, during Red. Severity is the reviewer's to assign in any case; what
   is not held is the record that a derived finding came from an examination.
+- **A finding id can be reused during Red.** The Red ledger stores findings by
+  `finding_id`, so `rp.red.add(Finding(..., finding_id=<an id already on the
+  record>))` replaces the earlier finding and leaves no trace of it (EXECUTED
+  2026-12-10 at `a9f2543`, Python 3.13: a HIGH finding was replaced by a LOW
+  one). No test records this case.
 
-Bypass routes, in one place: (1) the open case above, a hand-built derived finding added during Red; (2) importing the private marker in `deepthought.py` to forge a 42 record; (3) any code that holds the pass object and goes around its methods.
+Bypass routes, in one place: (1) the first open case above, a hand-built derived finding added during Red; (2) the second open case, a finding added during Red under an id already on the record, which replaces the earlier finding; (3) importing the private marker in `deepthought.py` to forge a 42 record; (4) any code that holds the pass object and goes around its methods.
 
 `DECISIONS_PENDING.md` names the shape behind the three defects fixed in 2.1.0:
-a guard on the method while the object stays open. The open case is the same
+a guard on the method while the object stays open. The open cases are the same
 shape.
 
 ## What comes out
@@ -166,7 +173,8 @@ Every pass produces a full record: the labelled inputs, every finding with its
 severity, every examination and what it concluded, every grounding with its
 break statement, the 42 gate result, and the verdict with its reason.
 
-The record exports one way, to JSON. It does not load back in. That is
+The record exports one way, to JSON. A pass or a session does not load back in
+(single records can: `Finding.from_dict` and `LabeledItem.from_dict`). That is
 intentional. A pass is a historical event, and rehydrating one so it could be
 edited would make the history rewritable, which defeats the point of keeping it.
 
@@ -179,8 +187,9 @@ gets rejected and then corrected.
 defects found in v2.0.0, showing why Red's clustering cannot connect them and
 Gray can.
 
-`python3 -m pytest tests/` runs the suite. Every rule above has tests for both
-the accepted and the rejected case.
+`python3 -m pytest tests/` runs the suite. The rules above have tests for the
+accepted and the rejected case; the open cases under "What the enforcement does
+not cover" have none.
 
 No dependencies outside the standard library. Python 3.11 or newer. CCC is an
 optional install, needed only to hand output off (below).
@@ -214,12 +223,15 @@ CCC remembers and guards, humans decide.
 
 ## Handing output to CCC
 
-`triad42.ccc_handoff.hand_off(session, ccc_system)` records every candidate from
-a session into CCC. What it guarantees is fixed, not configurable:
+`triad42.ccc_handoff.hand_off(session, ccc_system, *, attestation_key=None)`
+records every candidate from a session into CCC. What it guarantees is fixed,
+not configurable, except where the bullet on `attestation_key` says otherwise:
 
 - **Always machine-originated, under one identity.** Every record arrives in CCC
   from the model actor `triad42`. There is no actor parameter, so Triad+42
   output can neither arrive as human-originated nor borrow a human-looking name.
+  Records arrive at CCC standing `UNKNOWN`; the Triad's own label stays in
+  topics and in metadata as `candidate_kind`.
 - **A real CCC only.** The target must be a CCC system. Handing output to
   anything else is refused rather than counted as delivered.
 - **Nothing dropped.** Candidates never shown to the human go across with their
@@ -230,6 +242,14 @@ a session into CCC. What it guarantees is fixed, not configurable:
   decided by what the target CCC holds for this session, including material a
   human erased. Handing off again never duplicates output and never brings
   erased material back.
+- **What counts as delivered is trusted only with a key.** Without
+  `attestation_key`, any record in the target that carries source `triad42`,
+  this session's id and a candidate's id counts as that candidate delivered, so
+  the candidate is skipped (EXECUTED 2026-12-10 at `a9f2543`: a record another
+  actor wrote under those fields made `hand_off` record nothing). With
+  `attestation_key` (the caller's bytes; there is no default) every record is
+  stamped with CCC's HMAC-SHA256 attestation, and a record for this session
+  without a valid stamp makes `hand_off` raise `ValueError` and record nothing.
 - **No silent skip.** If CCC is not installed and you ask for a handoff, it
   raises. A handoff that quietly did nothing would look like one that worked.
 
@@ -298,7 +318,7 @@ more of the same kind is open; see "What the enforcement does not cover".
 ## What is still open
 
 Eight design questions were answered with defaults rather than decisions. They
-are written up in `DECISIONS_PENDING.md` with the alternatives that were
+are written up in [`DECISIONS_PENDING.md`](DECISIONS_PENDING.md) with the alternatives that were
 considered. None of them should be treated as settled.
 
 ## Operational upgrades
@@ -316,3 +336,5 @@ Three non-authoritative facilities are available:
 
 These facilities are isolated from the constitutional decision path. They are
 observability and boundary conveniences, not reasoning engines.
+
+History: [ORIGIN.md](ORIGIN.md). License: Apache-2.0, see [LICENSE](LICENSE).
