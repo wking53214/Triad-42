@@ -261,6 +261,12 @@ class FindingLedger:
 
     def add(self, finding: Finding) -> Finding:
         self._assert_open("add a finding")
+        if finding.finding_id in self._findings:
+            raise EscalationError(
+                f"A finding with id {finding.finding_id} is already on the record. "
+                "A finding is never replaced: to change one, add a new finding "
+                "under a new id, and the old one stays."
+            )
         self._findings[finding.finding_id] = finding
         return finding
 

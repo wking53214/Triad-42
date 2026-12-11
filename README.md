@@ -28,7 +28,7 @@ insight is novel. It only refuses records that break the framework's own rules.
 - **Depends on.** The standard library. CCC is an optional install for handing output off.
 - **Depended on by.** Link imports `triad42.ccc_handoff` and `triad42.retrieval` (`link/admission.py`, `link/revocation.py`, `link/door.py`, `link/recurrence.py`, `link/calibration.py` at Link `a48734a`). Link's `pyproject.toml` pins Triad-42 at `e908e32`, 12 commits before `a9f2543`, so Link exercises that commit, not this head.
 - **Fail behavior.** Closed on rule breaks made through the pass methods: out-of-order stages, label changes and re-declared verdicts are refused. It cannot judge the quality of the reviewer's thinking, so a wrong but well-formed review passes.
-- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. Two cases are still open: a derived finding can be added by hand during Red, and a finding added during Red with an id already on the record replaces the earlier one (see "What the enforcement does not cover"). Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
+- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. One case is still open: a derived finding can be added by hand during Red (see "What the enforcement does not cover"). A finding added under an id already on the record is now refused. Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
 
 EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins in `pyproject.toml` (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
 
@@ -140,8 +140,7 @@ Each now has a test in `tests/test_triad42.py`:
 - **A sealed finding could be edited, and the verdict assigned directly.**
   Findings and 42 gate records are now frozen, and `verdict` and
   `verdict_reason` are read-only. To change a finding, add a new one: the old
-  one stays on the record, as long as the new one has its own id (see the
-  second open case below).
+  one stays on the record (an id already on the record is refused, see below).
 - **The 42 gate could be skipped.** `record_42` now accepts only a record that
   `run_gate()` or `no_candidate()` produced, and only once. A caller who
   imports the private marker in `deepthought.py` can still forge one.
@@ -149,22 +148,33 @@ Each now has a test in `tests/test_triad42.py`:
   independent phase is open, and `to_dict()` withholds Red's findings then.
   `red_findings_for_gray()` ends that phase.
 
-Still open (the first EXECUTED 2026-11-17 and not re-run here; the second dated in its bullet):
+A fifth case was run on 2026-12-10 at `a9f2543` (EXECUTED, Python 3.13) and
+closed afterwards, also with a test in `tests/test_triad42.py`:
+
+- **A finding id could be reused during Red.** The Red ledger stores findings
+  by `finding_id`, and `rp.red.add(Finding(..., finding_id=<an id already on
+  the record>))` replaced the earlier finding and left no trace of it (a HIGH
+  finding was replaced by a LOW one). `FindingLedger.add` now raises
+  `EscalationError` for an id already on the record and records nothing, so
+  the earlier finding stays as it was.
+
+Still open (EXECUTED 2026-11-17 and not re-run here):
 
 - **Escalation is one step only through an examination.** `rp.red.add(...)`
   accepts a hand-built finding marked as derived from three LOW findings at
   CRITICAL, during Red. Severity is the reviewer's to assign in any case; what
   is not held is the record that a derived finding came from an examination.
-- **A finding id can be reused during Red.** The Red ledger stores findings by
-  `finding_id`, so `rp.red.add(Finding(..., finding_id=<an id already on the
-  record>))` replaces the earlier finding and leaves no trace of it (EXECUTED
-  2026-12-10 at `a9f2543`, Python 3.13: a HIGH finding was replaced by a LOW
-  one). No test records this case.
 
-Bypass routes, in one place: (1) the first open case above, a hand-built derived finding added during Red; (2) the second open case, a finding added during Red under an id already on the record, which replaces the earlier finding; (3) importing the private marker in `deepthought.py` to forge a 42 record; (4) any code that holds the pass object and goes around its methods.
+Bypass routes, in one place: (1) the open case above, a hand-built derived finding added during Red; (2) importing the private marker in `deepthought.py` to forge a 42 record; (3) any code that holds the pass object and goes around its methods.
+
+The CCC handoff has limits of its own, set out under "Handing output to CCC".
+Without `attestation_key`, a record that only names a candidate's id no longer
+makes `hand_off` skip that candidate, but a record someone else wrote with the
+candidate's exact text and metadata, or an erased one with its metadata, still
+counts as delivered. With a key, an erased record is likewise not checked.
 
 `DECISIONS_PENDING.md` names the shape behind the three defects fixed in 2.1.0:
-a guard on the method while the object stays open. The open cases are the same
+a guard on the method while the object stays open. The open case is the same
 shape.
 
 ## What comes out
@@ -241,20 +251,32 @@ not configurable, except where the bullet on `attestation_key` says otherwise:
 - **Never twice, and erasure sticks.** What counts as already delivered is
   decided by what the target CCC holds for this session, including material a
   human erased. Handing off again never duplicates output and never brings
-  erased material back.
-- **What counts as delivered is trusted only with a key.** Without
-  `attestation_key`, any record in the target that carries source `triad42`,
-  this session's id and a candidate's id counts as that candidate delivered, so
-  the candidate is skipped (EXECUTED 2026-12-10 at `a9f2543`: a record another
-  actor wrote under those fields made `hand_off` record nothing). With
-  `attestation_key` (the caller's bytes; there is no default) every record is
+  erased material back. Which held records count is set out in the next two
+  bullets.
+- **Without a key, a record counts only if it holds the candidate's text.**
+  Without `attestation_key` nothing authenticates a record in the target, so a
+  record for this session stands for a candidate only if it carries that
+  candidate's pass id, kind, source id and text digest, and its text (unless
+  erased) has that digest. A record that merely names the session and the
+  candidate's id no longer stops the candidate being recorded; `hand_off`
+  delivers rather than skips (EXECUTED 2026-12-10 at `a9f2543`, before the fix:
+  a record another actor wrote under those fields made `hand_off` record
+  nothing; `tests/test_ccc_handoff.py` now covers it). Two limits stay without
+  a key: a record someone else wrote with the candidate's exact text and those
+  fields counts as delivered, so the text is in CCC but the surfacing status and
+  reason on it are theirs; and an erased record carrying those fields counts,
+  since erased text cannot be compared and erasure has to stick.
+- **With a key, records are checked.** With `attestation_key` (the caller's
+  bytes; there is no default, and nothing in Triad+42 stores it) every record is
   stamped with CCC's HMAC-SHA256 attestation, and a record for this session
   without a valid stamp makes `hand_off` raise `ValueError` and record nothing.
   The stamp is checked only on records whose text is still held: an erased
   record has no text to check, so it still counts as delivered and its
   candidate is skipped, whoever wrote it (EXECUTED 2026-12-10 at `a9f2543`: a
   record another actor wrote under those fields, then erased by a human, made
-  `hand_off` with a key record nothing and raise nothing).
+  `hand_off` with a key record nothing and raise nothing). Records handed off
+  without a key carry no stamp, so a session handed off without a key and then
+  with one is refused; hand it to a fresh CCC system instead.
 - **No silent skip.** If CCC is not installed and you ask for a handoff, it
   raises. A handoff that quietly did nothing would look like one that worked.
 

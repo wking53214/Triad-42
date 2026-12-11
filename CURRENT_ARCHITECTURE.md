@@ -43,8 +43,8 @@ verdict is write-once with a timestamp and required reason.
   metadata), with surfacing status and reason in metadata. With an `attestation_key` each record carries CCC's
   HMAC-SHA256 stamp, and a record for the session whose text is still held but has no valid stamp
   makes it raise before recording anything (an erased record is not checked and still counts as
-  delivered); without one, any record carrying the session and candidate ids counts as
-  delivered. Raises if CCC is not importable. Origin, promotion,
+  delivered); without one, a record counts as delivered only if it carries the candidate's pass,
+  kind, source and text digest and, unless erased, holds that text. Raises if CCC is not importable. Origin, promotion,
   and erasure rules live in CCC only (removed from this package in 3.0.0; the
   former `provenance.py` is preserved in the Graveyard repository).
 - `cns_connector.py`: the optional CNS binding (`cns` extra). `output_content`, `output_digest`, `subject_for`
