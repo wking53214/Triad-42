@@ -37,6 +37,12 @@ These properties are fixed here and cannot be configured away:
   key is the caller's: there is no default, and nothing here stores it. A
   session whose earlier records in the target have no valid stamp is refused,
   not skipped, because those records could never be counted.
+- Unkeyed, deliver rather than skip. Without a key no record can be
+  authenticated, so a held record stands for a candidate only if it carries
+  that candidate's pass, kind, source and text digest and still holds exactly
+  that text (an erased record has no text to compare and counts on its
+  metadata). A record that merely names the candidate's id does not stop it
+  being recorded.
 """
 
 from __future__ import annotations
@@ -93,7 +99,10 @@ def hand_off(session: Session, system: Any, *, attestation_key: bytes | None = N
     stamp under that key.
 
     "Already in" is decided by what the target CCC system actually holds for
-    this session, in any state, including erased. Returns a mapping of
+    this session, in any state, including erased. Without a key, a held record
+    counts only if it carries this candidate's pass, kind, source and text
+    digest and, unless erased, holds that text; otherwise the candidate is
+    recorded again rather than skipped. Returns a mapping of
     candidate id to CCC artifact id for the candidates recorded by this call.
     `session.handed_off` keeps the mapping for the most recent target.
     """
@@ -130,6 +139,10 @@ def hand_off(session: Session, system: Any, *, attestation_key: bytes | None = N
             stamp = meta.get("attestation")
             if not (isinstance(stamp, str) and hmac.compare_digest(stamp, want)):
                 unstamped.append(artifact.artifact_id)
+        if (attest is None and artifact.content is not None
+                and _text_digest(artifact.content) != meta.get("text_digest")):
+            # Without a key nothing authenticates the record, so it counts only if it holds the text it claims.
+            continue
         held_ids[meta.get("candidate_id")] = artifact.artifact_id
         held_keys[_key(meta.get("pass_id"), meta.get("candidate_kind"),
                        meta.get("source_id"), meta.get("text_digest"))] = artifact.artifact_id
@@ -146,7 +159,12 @@ def hand_off(session: Session, system: Any, *, attestation_key: bytes | None = N
     for candidate in session.candidates.all():
         digest = _text_digest(candidate.text)
         key = _key(candidate.pass_id, candidate.kind.value, candidate.source_id, digest)
-        existing = held_ids.get(candidate.candidate_id) or held_keys.get(key)
+        # Without a key a matching candidate id alone proves nothing: the record must carry this candidate's
+        # pass, kind, source and text digest, so a skipped candidate's text is in the target (or was erased there).
+        if attest is None:
+            existing = held_keys.get(key)
+        else:
+            existing = held_ids.get(candidate.candidate_id) or held_keys.get(key)
         if existing is not None:
             session.handed_off[candidate.candidate_id] = existing
             continue

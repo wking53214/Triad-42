@@ -224,3 +224,34 @@ def test_the_handoff_works_on_a_ccc_built_with_a_real_permission_and_verifier():
     with pytest.raises(WritePermissionRefused):
         system.record("a write nobody permitted", actor=Actor.model("someone"),
                       epistemic_status=EpistemicStatus.UNKNOWN)
+
+
+def _plant(system, session, candidate, text, **extra):
+    """A record someone other than hand_off wrote under the Triad's name, with no key to tell it apart."""
+    metadata = {"source": SOURCE_TAG, "session_id": session.session_id, "candidate_id": candidate.candidate_id}
+    metadata.update(extra)
+    return system.ingest(text, actor=Actor.model(SOURCE_TAG), epistemic_status=EpistemicStatus.UNKNOWN,
+                         metadata=metadata)
+
+
+def test_without_a_key_a_planted_record_does_not_stop_a_candidate_being_delivered():
+    session, _, _ = _session_with_output()
+    system = CCCSystem(allow_unguarded_writes=True, allow_unverified_humans=True)
+    candidate = session.candidates.all()[0]
+    _plant(system, session, candidate, "Nothing to see here.")
+    recorded = hand_off(session, system)
+    assert set(recorded) == {c.candidate_id for c in session.candidates.all()}
+    held = system.store.require_artifact(recorded[candidate.candidate_id])
+    assert held.content == candidate.text
+
+
+def test_without_a_key_a_planted_record_that_claims_the_candidate_s_digest_does_not_count():
+    session, _, _ = _session_with_output()
+    system = CCCSystem(allow_unguarded_writes=True, allow_unverified_humans=True)
+    candidate = session.candidates.all()[0]
+    _plant(system, session, candidate, "Nothing to see here.", pass_id=candidate.pass_id,
+           candidate_kind=candidate.kind.value, source_id=candidate.source_id,
+           text_digest=ccc_handoff._text_digest(candidate.text))
+    recorded = hand_off(session, system)
+    assert candidate.candidate_id in recorded
+    assert system.store.require_artifact(recorded[candidate.candidate_id]).content == candidate.text

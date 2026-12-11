@@ -167,6 +167,12 @@ Still open (EXECUTED 2026-11-17 and not re-run here):
 
 Bypass routes, in one place: (1) the open case above, a hand-built derived finding added during Red; (2) importing the private marker in `deepthought.py` to forge a 42 record; (3) any code that holds the pass object and goes around its methods.
 
+The CCC handoff has limits of its own, set out under "Handing output to CCC".
+Without `attestation_key`, a record that only names a candidate's id no longer
+makes `hand_off` skip that candidate, but a record someone else wrote with the
+candidate's exact text and metadata, or an erased one with its metadata, still
+counts as delivered. With a key, an erased record is likewise not checked.
+
 `DECISIONS_PENDING.md` names the shape behind the three defects fixed in 2.1.0:
 a guard on the method while the object stays open. The open case is the same
 shape.
@@ -245,20 +251,32 @@ not configurable, except where the bullet on `attestation_key` says otherwise:
 - **Never twice, and erasure sticks.** What counts as already delivered is
   decided by what the target CCC holds for this session, including material a
   human erased. Handing off again never duplicates output and never brings
-  erased material back.
-- **What counts as delivered is trusted only with a key.** Without
-  `attestation_key`, any record in the target that carries source `triad42`,
-  this session's id and a candidate's id counts as that candidate delivered, so
-  the candidate is skipped (EXECUTED 2026-12-10 at `a9f2543`: a record another
-  actor wrote under those fields made `hand_off` record nothing). With
-  `attestation_key` (the caller's bytes; there is no default) every record is
+  erased material back. Which held records count is set out in the next two
+  bullets.
+- **Without a key, a record counts only if it holds the candidate's text.**
+  Without `attestation_key` nothing authenticates a record in the target, so a
+  record for this session stands for a candidate only if it carries that
+  candidate's pass id, kind, source id and text digest, and its text (unless
+  erased) has that digest. A record that merely names the session and the
+  candidate's id no longer stops the candidate being recorded; `hand_off`
+  delivers rather than skips (EXECUTED 2026-12-10 at `a9f2543`, before the fix:
+  a record another actor wrote under those fields made `hand_off` record
+  nothing; `tests/test_ccc_handoff.py` now covers it). Two limits stay without
+  a key: a record someone else wrote with the candidate's exact text and those
+  fields counts as delivered, so the text is in CCC but the surfacing status and
+  reason on it are theirs; and an erased record carrying those fields counts,
+  since erased text cannot be compared and erasure has to stick.
+- **With a key, records are checked.** With `attestation_key` (the caller's
+  bytes; there is no default, and nothing in Triad+42 stores it) every record is
   stamped with CCC's HMAC-SHA256 attestation, and a record for this session
   without a valid stamp makes `hand_off` raise `ValueError` and record nothing.
   The stamp is checked only on records whose text is still held: an erased
   record has no text to check, so it still counts as delivered and its
   candidate is skipped, whoever wrote it (EXECUTED 2026-12-10 at `a9f2543`: a
   record another actor wrote under those fields, then erased by a human, made
-  `hand_off` with a key record nothing and raise nothing).
+  `hand_off` with a key record nothing and raise nothing). Records handed off
+  without a key carry no stamp, so a session handed off without a key and then
+  with one is refused; hand it to a fresh CCC system instead.
 - **No silent skip.** If CCC is not installed and you ask for a handoff, it
   raises. A handoff that quietly did nothing would look like one that worked.
 
