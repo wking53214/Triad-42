@@ -8,8 +8,10 @@ behavior, not the aspirations in the README.
 The project is a dependency-free Python 3.11 package (`pyproject.toml`) with
 15 Python files under `triad42/` (14 modules and `__init__.py`), pytest tests in `tests/`, two runnable examples,
 a README, and `DECISIONS_PENDING.md`. CCC is an optional install used only by
-`ccc_handoff.py`. There is no database adapter, persistence loader, cryptographic module, external model
-client, or implemented reasoning engine.
+`ccc_handoff.py`. There is no database adapter, persistence loader, external model
+client, or implemented reasoning engine. Cryptography is limited to SHA-256
+(`integrity.py` manifests, handoff text digests) and the optional CCC HMAC
+stamp that `ccc_handoff.py` asks for when given an `attestation_key`.
 
 The public exports in `triad42/__init__.py` expose the records, enums,
 exceptions, ledgers, `ReviewPass`, and `Session`. Serialization is one-way:
@@ -35,10 +37,14 @@ verdict is write-once with a timestamp and required reason.
   INFERENCE, ASSUMPTION, DECISION, RECOMMENDATION, or UNKNOWN. Carry-forward
   preserves the label. There is no relabel operation and no authorization
   type: a label supplied by the caller is carried, never certified or changed.
-- `ccc_handoff.py`: `hand_off(session, system)` records every not-yet-handed-off
+- `ccc_handoff.py`: `hand_off(session, system, *, attestation_key=None)` records every not-yet-handed-off
   candidate into a CCC system as MODEL-actor material of UNKNOWN standing (CCC's
   ingest refuses to make a conclusion; the Triad label stays in topics and
-  metadata), with surfacing status and reason in metadata. Raises if CCC is not importable. Origin, promotion,
+  metadata), with surfacing status and reason in metadata. With an `attestation_key` each record carries CCC's
+  HMAC-SHA256 stamp, and a record for the session whose text is still held but has no valid stamp
+  makes it raise before recording anything (an erased record is not checked and still counts as
+  delivered); without one, any record carrying the session and candidate ids counts as
+  delivered. Raises if CCC is not importable. Origin, promotion,
   and erasure rules live in CCC only (removed from this package in 3.0.0; the
   former `provenance.py` is preserved in the Graveyard repository).
 - `cns_connector.py`: the optional CNS binding (`cns` extra). `output_content`, `output_digest`, `subject_for`

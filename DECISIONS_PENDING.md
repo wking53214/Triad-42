@@ -278,10 +278,12 @@ remembering as a shape rather than three separate bugs.
   at a mandate threshold, but it is a trade.
 - **Scope is a free-text string.** Two reviewers can spell the same component
   differently and their findings will not cluster. Nothing detects this.
-- **Support links are asserted, not verified.** Chain B records that someone
+- **Support links are asserted, not verified.** (2.x only: Chain B was part of
+  `provenance.py`, removed in 3.0.0.) Chain B records that someone
   claimed a source backs a conclusion, and requires a reason. It cannot check
   whether the reason is any good.
-- **External sources are trusted as roots.** Material marked as coming from an
+- **External sources are trusted as roots.** (2.x only, removed with
+  `provenance.py` in 3.0.0.) Material marked as coming from an
   external source can root a fact without a human in the chain. That is a
   convenience, and it is the weakest point in the human root requirement.
 - **Nothing verifies reasoning quality.** Every check that requires reasoning
