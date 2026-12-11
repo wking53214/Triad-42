@@ -28,7 +28,7 @@ insight is novel. It only refuses records that break the framework's own rules.
 - **Depends on.** The standard library. CCC is an optional install for handing output off.
 - **Depended on by.** Link imports `triad42.ccc_handoff` and `triad42.retrieval` (`link/admission.py`, `link/revocation.py`, `link/door.py`, `link/recurrence.py`, `link/calibration.py` at Link `a48734a`). Link's `pyproject.toml` pins Triad-42 at `e908e32`, 12 commits before `a9f2543`, so Link exercises that commit, not this head.
 - **Fail behavior.** Closed on rule breaks made through the pass methods: out-of-order stages, label changes and re-declared verdicts are refused. It cannot judge the quality of the reviewer's thinking, so a wrong but well-formed review passes.
-- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. Two cases are still open: a derived finding can be added by hand during Red, and a finding added during Red with an id already on the record replaces the earlier one (see "What the enforcement does not cover"). Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
+- **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. One case is still open: a derived finding can be added by hand during Red (see "What the enforcement does not cover"). A finding added under an id already on the record is now refused. Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
 
 EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins in `pyproject.toml` (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
 
@@ -140,8 +140,7 @@ Each now has a test in `tests/test_triad42.py`:
 - **A sealed finding could be edited, and the verdict assigned directly.**
   Findings and 42 gate records are now frozen, and `verdict` and
   `verdict_reason` are read-only. To change a finding, add a new one: the old
-  one stays on the record, as long as the new one has its own id (see the
-  second open case below).
+  one stays on the record (an id already on the record is refused, see below).
 - **The 42 gate could be skipped.** `record_42` now accepts only a record that
   `run_gate()` or `no_candidate()` produced, and only once. A caller who
   imports the private marker in `deepthought.py` can still forge one.
@@ -149,22 +148,27 @@ Each now has a test in `tests/test_triad42.py`:
   independent phase is open, and `to_dict()` withholds Red's findings then.
   `red_findings_for_gray()` ends that phase.
 
-Still open (the first EXECUTED 2026-11-17 and not re-run here; the second dated in its bullet):
+A fifth case was run on 2026-12-10 at `a9f2543` (EXECUTED, Python 3.13) and
+closed afterwards, also with a test in `tests/test_triad42.py`:
+
+- **A finding id could be reused during Red.** The Red ledger stores findings
+  by `finding_id`, and `rp.red.add(Finding(..., finding_id=<an id already on
+  the record>))` replaced the earlier finding and left no trace of it (a HIGH
+  finding was replaced by a LOW one). `FindingLedger.add` now raises
+  `EscalationError` for an id already on the record and records nothing, so
+  the earlier finding stays as it was.
+
+Still open (EXECUTED 2026-11-17 and not re-run here):
 
 - **Escalation is one step only through an examination.** `rp.red.add(...)`
   accepts a hand-built finding marked as derived from three LOW findings at
   CRITICAL, during Red. Severity is the reviewer's to assign in any case; what
   is not held is the record that a derived finding came from an examination.
-- **A finding id can be reused during Red.** The Red ledger stores findings by
-  `finding_id`, so `rp.red.add(Finding(..., finding_id=<an id already on the
-  record>))` replaces the earlier finding and leaves no trace of it (EXECUTED
-  2026-12-10 at `a9f2543`, Python 3.13: a HIGH finding was replaced by a LOW
-  one). No test records this case.
 
-Bypass routes, in one place: (1) the first open case above, a hand-built derived finding added during Red; (2) the second open case, a finding added during Red under an id already on the record, which replaces the earlier finding; (3) importing the private marker in `deepthought.py` to forge a 42 record; (4) any code that holds the pass object and goes around its methods.
+Bypass routes, in one place: (1) the open case above, a hand-built derived finding added during Red; (2) importing the private marker in `deepthought.py` to forge a 42 record; (3) any code that holds the pass object and goes around its methods.
 
 `DECISIONS_PENDING.md` names the shape behind the three defects fixed in 2.1.0:
-a guard on the method while the object stays open. The open cases are the same
+a guard on the method while the object stays open. The open case is the same
 shape.
 
 ## What comes out

@@ -826,6 +826,15 @@ def test_a_correction_is_a_new_finding_and_the_old_one_stays():
     assert ids == [old.finding_id, new.finding_id]
 
 
+def test_a_finding_under_an_id_already_on_the_record_is_refused_and_the_old_one_stays():
+    rp = ReviewPass(subject=subject())
+    old = rp.add_finding("Guard sits above the object it guards", Severity.HIGH, "mod")
+    with pytest.raises(EscalationError, match="already on the record"):
+        rp.red.add(Finding("Nothing to see here", Severity.LOW, "mod", finding_id=old.finding_id))
+    assert rp.red.findings == [old]
+    assert rp.red.get(old.finding_id).severity is Severity.HIGH
+
+
 def test_the_verdict_cannot_be_assigned_directly():
     from triad42 import Verdict
 
