@@ -30,7 +30,7 @@ insight is novel. It only refuses records that break the framework's own rules.
 - **Fail behavior.** Closed on rule breaks made through the pass methods: out-of-order stages, label changes and re-declared verdicts are refused. It cannot judge the quality of the reviewer's thinking, so a wrong but well-formed review passes.
 - **Bypass conditions.** The checks sit on the methods. A finding, a gate record and the verdict can no longer be changed in place, a hand-built 42 record is refused, and Red cannot be read while Gray's independent phase is open. One case is still open: a derived finding can be added by hand during Red (see "What the enforcement does not cover"). A finding added under an id already on the record is now refused. Treat the harness as a discipline for a cooperating reviewer, not as a barrier against code that holds the pass object.
 
-EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins in `pyproject.toml` (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
+EXECUTED 2026-12-09 at `fa91124`, Python 3.13, each run in its own fresh environment. With pytest only (the command under "Running it"): 78 passed, 3 skipped (the two CCC test files and the CNS one). With the `ccc` extra and `TRIAD42_REQUIRE_CCC=1`, as CI's first job runs: 105 passed, 1 skipped. With both extras and both switches, as CI's second job runs: 152 passed, 0 skipped, at the pins `pyproject.toml` had then (CCC `d133b81`, CNS v4.4.0). Both example scripts exit 0. Not run: GitHub CI, Python 3.11 and 3.12.
 
 ## What it enforces
 
@@ -209,7 +209,7 @@ Install and extras, from a checkout:
 ```bash
 pip install -e ".[dev]"            # pytest only
 pip install -e ".[ccc]"            # adds CCC (pinned by commit), for ccc_handoff
-pip install -e ".[ccc,cns]"        # adds CNS (pinned v4.4.0), for cns_connector
+pip install -e ".[ccc,cns]"        # adds CNS (pinned v4.5.1), for cns_connector
 ```
 
 CI (`.github/workflows/tests.yml`) runs on Python 3.11, 3.12 and 3.13, in two jobs: the first installs the `ccc` extra and makes the CCC handoff tests mandatory (`TRIAD42_REQUIRE_CCC=1`) and runs both examples, the second adds the `cns` extra and makes the CNS tests mandatory.
