@@ -255,3 +255,31 @@ def test_without_a_key_a_planted_record_that_claims_the_candidate_s_digest_does_
     recorded = hand_off(session, system)
     assert candidate.candidate_id in recorded
     assert system.store.require_artifact(recorded[candidate.candidate_id]).content == candidate.text
+
+
+def test_a_candidate_ccc_refuses_as_removed_text_is_skipped_loudly_and_the_rest_go_across(monkeypatch):
+    """A stand-in for CCC's refusal, so this holds under the pinned CCC, which does not have it yet."""
+    import ccc.errors
+
+    class Refused(Exception):
+        pass
+
+    monkeypatch.setattr(ccc.errors, "ErasedContentRefused", Refused, raising=False)
+    session, _, _ = _session_with_output()
+    candidates = list(session.candidates.all())
+    removed = candidates[0]
+    system = CCCSystem(allow_unguarded_writes=True, allow_unverified_humans=True)
+    ingest = system.ingest
+
+    def refusing(text, **kwargs):
+        if text == removed.text:
+            raise Refused()
+        return ingest(text, **kwargs)
+
+    monkeypatch.setattr(system, "ingest", refusing)
+    with pytest.warns(UserWarning, match=removed.candidate_id):
+        recorded = hand_off(session, system)
+
+    assert removed.candidate_id not in recorded
+    assert len(recorded) == len(candidates) - 1
+    assert removed.text not in [a.content for a in system.store.artifacts.values()]

@@ -21,7 +21,10 @@ These properties are fixed here and cannot be configured away:
   not by a note kept on the Triad side. Handing the same session to a second
   CCC system records everything there.
 - Erasure sticks. An artifact a human erased in CCC still counts as delivered,
-  so handing the session off again never brings erased material back.
+  so handing the session off again never brings erased material back. Where CCC
+  refuses a candidate because its text matches something a human removed (a
+  newer CCC does, for any session), that candidate is not recorded, a warning
+  names its id, and the rest are handed off.
 - Nothing dropped. Candidates never shown to the human go across with their
   NOT_SURFACED status and the stated reason. A pass that was started but never
   harvested is refused, because its output would otherwise be missing without
@@ -49,6 +52,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import warnings
 from typing import Any
 
 from .review import Session
@@ -70,6 +74,16 @@ def _ccc() -> tuple[Any, Any, Any]:
             "handoff silently."
         ) from exc
     return Actor, CCCSystem, EpistemicStatus
+
+
+def _removed_text_refusal() -> tuple[type[BaseException], ...]:
+    """CCC's refusal of removed text, if this CCC has one. An empty tuple catches nothing."""
+    try:
+        from ccc import errors
+    except ImportError:
+        return ()
+    refusal = getattr(errors, "ErasedContentRefused", None)
+    return (refusal,) if refusal is not None else ()
 
 
 def _attest() -> Any:
@@ -186,14 +200,19 @@ def hand_off(session: Session, system: Any, *, attestation_key: bytes | None = N
                                              candidate_id=candidate.candidate_id, text_digest=digest)
         # UNKNOWN, not INFERENCE: CCC's ingest takes material in and refuses to make a conclusion
         # (CCC-EPISTEMIC-001). The Triad's own label stays in topics and metadata as candidate_kind.
-        artifact = system.ingest(
-            candidate.text,
-            actor=actor,
-            epistemic_status=EpistemicStatus.UNKNOWN,
-            topics=(SOURCE_TAG, candidate.kind.value),
-            reason=HANDOFF_REASON,
-            metadata=metadata,
-        )
+        try:
+            artifact = system.ingest(
+                candidate.text,
+                actor=actor,
+                epistemic_status=EpistemicStatus.UNKNOWN,
+                topics=(SOURCE_TAG, candidate.kind.value),
+                reason=HANDOFF_REASON,
+                metadata=metadata,
+            )
+        except _removed_text_refusal():
+            warnings.warn(f"CCC refused candidate {candidate.candidate_id}: its text matches removed material; "
+                          "not recorded", stacklevel=2)
+            continue
         held_ids[candidate.candidate_id] = artifact.artifact_id
         held_keys[key] = artifact.artifact_id
         session.handed_off[candidate.candidate_id] = artifact.artifact_id
