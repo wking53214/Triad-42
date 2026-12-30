@@ -209,7 +209,7 @@ Install and extras, from a checkout:
 ```bash
 pip install -e ".[dev]"            # pytest only
 pip install -e ".[ccc]"            # adds CCC (pinned by commit), for ccc_handoff
-pip install -e ".[ccc,cns]"        # adds CNS (pinned v4.5.1), for cns_connector
+pip install -e ".[ccc,cns]"        # adds CNS (pinned v5.0.0), for cns_connector
 ```
 
 CI (`.github/workflows/tests.yml`) runs on Python 3.11, 3.12 and 3.13, in two jobs: the first installs the `ccc` extra and makes the CCC handoff tests mandatory (`TRIAD42_REQUIRE_CCC=1`) and runs both examples, the second adds the `cns` extra and makes the CNS tests mandatory.

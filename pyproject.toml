@@ -17,7 +17,7 @@ dev = ["pytest>=7"]
 # CCC owns origin, promotion and erasure rules; needed only for ccc_handoff.
 ccc = ["cognitive-continuity-constitution @ git+https://github.com/wking53214/CCC@e5deacb12230d094d31773991c4fe6315cf141fc"]
 # Optional: lets one review output be named for a CNS verdict (triad42.cns_connector). Nothing in Triad+42 imports CNS otherwise.
-cns = ["cns @ git+https://github.com/wking53214/CNS.git@v4.5.1"]
+cns = ["cns @ git+https://github.com/wking53214/CNS.git@v5.0.0"]
 
 [tool.setuptools.packages.find]
 include = ["triad42*"]

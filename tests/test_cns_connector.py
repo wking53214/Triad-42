@@ -227,7 +227,9 @@ def test_the_verdict_cns_admission_issues_on_a_session_binds_to_exactly_that_out
     session = make_session()
     outputs = surfaced(session)
     assert len(outputs) == 2 and len(session.candidates.all()) == 3
-    door = ccc_admission.CccRecordGate(Lookup(answer))
+    # No key here: this lookup is a stand-in, and CNS 5.0.0 wants that said by name.
+    door = ccc_admission.CccRecordGate(
+        Lookup(answer), attestation_key=ccc_admission.ACCEPT_UNVERIFIED_RECORD_KEEPER)
     verdicts = [door.check(ccc_admission.TriadOutput(candidate_id=c.candidate_id, text=c.text)) for c in outputs]
     for verdict, output in zip(verdicts, outputs):
         assert verdict.subject == subject_for(output)
