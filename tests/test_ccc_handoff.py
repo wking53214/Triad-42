@@ -6,6 +6,7 @@ quietly skipping. Locally they skip only when CCC is not installed.
 """
 
 import os
+import warnings
 
 import pytest
 
@@ -283,3 +284,33 @@ def test_a_candidate_ccc_refuses_as_removed_text_is_skipped_loudly_and_the_rest_
     assert removed.candidate_id not in recorded
     assert len(recorded) == len(candidates) - 1
     assert removed.text not in [a.content for a in system.store.artifacts.values()]
+
+
+@pytest.mark.parametrize("tombstone_key", [None, b"t" * 32])
+def test_erased_output_is_refused_when_the_same_pass_is_harvested_and_handed_off_again(tombstone_key):
+    """Harvesting a pass again gives its text new candidate ids. With a tombstone key CCC no longer keeps the plain
+    fingerprint the handoff's duplicate check compares, so it is CCC's own refusal of removed text that holds."""
+    from hashlib import sha256
+
+    from ccc.record_status import ERASED, MachineRecords
+
+    session = Session()
+    rp = session.start_pass(LabeledItem("The plan as written.", Label.ASSUMPTION))
+    finding = rp.add_finding("Step 3 has no rollback.", Severity.HIGH, scope="plan")
+    session.harvest(rp, surfaced_ids={finding.finding_id})
+    kwargs = {"tombstone_key": tombstone_key} if tombstone_key else {}
+    system = CCCSystem(allow_unguarded_writes=True, allow_unverified_humans=True, **kwargs)
+    (artifact_id,) = hand_off(session, system).values()
+    system.erase(artifact_id, actor=Actor.human("william"), reason="remove it", authorization_basis="owner request")
+    session.harvest(rp, surfaced_ids={finding.finding_id})
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert hand_off(session, system) == {}
+    # Without a key the duplicate check catches the repeat first; with one, only CCC's refusal can, and it says so.
+    assert any("removed material" in str(w.message) for w in caught) == (tombstone_key is not None)
+
+    assert [a.artifact_id for a in system.store.artifacts.values()] == [artifact_id]
+    digest = sha256(finding.text.encode("utf-8")).hexdigest()
+    records = MachineRecords(system)
+    assert {records.status(SOURCE_TAG, c.candidate_id, digest) for c in session.candidates.all()} == {ERASED}
