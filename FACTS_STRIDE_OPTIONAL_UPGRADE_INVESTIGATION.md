@@ -5,7 +5,7 @@
 > were removed; CCC owns those rules. See README, "Origin, promotion, and
 > erasure belong to CCC".
 
-**Target:** `/home/wking53214/Triad-42`, commit `af96bf9`  
+**Target:** `~/Triad-42`, commit `af96bf9`  
 **Method:** repository-first review of package code, tests, examples, README,
 pending decisions, and the current operational-upgrade modules. FACTS and
 STRIDE were treated as conceptual source families; no supplied implementation

@@ -5,14 +5,14 @@
 > were removed; CCC owns those rules. See README, "Origin, promotion, and
 > erasure belong to CCC".
 
-**Target:** `/home/wking53214/Triad-42` (Triad-42 2.2.0 plus commit
+**Target:** `~/Triad-42` (Triad-42 2.2.0 plus commit
 `af96bf9`)
 
 **Scope:** Repository-first comparison against the FACTS, STRIDE, and
 FORTRESS/GSA concepts in the investigation prompt. The local FACTS and STRIDE
 repositories were not present under the workspace names searched; their
 described capabilities were assessed conceptually. Local
-`/home/wking53214/FORTRESS` and `/home/wking53214/GSA-815` implementations were
+`~/FORTRESS` and `~/GSA-815` implementations were
 sampled as supplied-family evidence. No production code or tests were modified.
 
 ## 1. Executive verdict
